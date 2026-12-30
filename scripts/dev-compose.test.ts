@@ -21,6 +21,7 @@ import {
   SUPPLIED_VARIABLES,
   TEARDOWN_SUBCOMMANDS,
   bannerOptionsFor,
+  bootstrapCredentials,
   devStackBannerLines,
   devStackEnvironmentOverrides,
   missingVariables,
@@ -395,6 +396,64 @@ describe("devStackBannerLines", () => {
     }).join("\n");
     expect(seated).toContain("QCMS_PORT_SEAT=3 pnpm dev:down");
     expect(seated).not.toContain("QCMS_PORT_SEAT=0");
+  });
+});
+
+describe("bootstrapCredentials", () => {
+  const fromFile = {
+    QCMS_ADMIN_EMAIL: "file@qcms.test",
+    QCMS_ADMIN_TEMP_PASSWORD: "from-the-file",
+  };
+
+  it("takes both from the env file when the shell sets neither", () => {
+    expect(bootstrapCredentials(fromFile, {})).toEqual({
+      email: "file@qcms.test",
+      password: "from-the-file",
+    });
+  });
+
+  it("lets the shell win over the env file", () => {
+    const shell = {
+      QCMS_ADMIN_EMAIL: "shell@qcms.test",
+      QCMS_ADMIN_TEMP_PASSWORD: "from-the-shell",
+    };
+    expect(bootstrapCredentials(fromFile, shell)).toEqual({
+      email: "shell@qcms.test",
+      password: "from-the-shell",
+    });
+  });
+
+  it("generates a fresh password when nothing sets one", () => {
+    const first = bootstrapCredentials({}, {});
+    expect(first.email).toBe("dev@qcms.test");
+    expect(first.password).toMatch(/^dev-.{20,}$/);
+    expect(bootstrapCredentials({}, {}).password).not.toBe(first.password);
+  });
+
+  it("counts an empty value as unset at every rung", () => {
+    const blank = { QCMS_ADMIN_EMAIL: "  ", QCMS_ADMIN_TEMP_PASSWORD: "" };
+    expect(bootstrapCredentials(fromFile, blank)).toEqual({
+      email: "file@qcms.test",
+      password: "from-the-file",
+    });
+    const neither = bootstrapCredentials(blank, { QCMS_ADMIN_PASSWORD: "" });
+    expect(neither.email).toBe("dev@qcms.test");
+    expect(neither.password).toMatch(/^dev-/);
+  });
+
+  it("keeps a shell QCMS_ADMIN_PASSWORD working, below the new name", () => {
+    const shell = { QCMS_ADMIN_PASSWORD: "create-admin-value" };
+    expect(bootstrapCredentials({}, shell).password).toBe("create-admin-value");
+    expect(bootstrapCredentials(fromFile, shell).password).toBe("from-the-file");
+    expect(
+      bootstrapCredentials({}, { ...shell, QCMS_ADMIN_TEMP_PASSWORD: "new-name" }).password,
+    ).toBe("new-name");
+  });
+
+  it("never reads QCMS_ADMIN_PASSWORD from the env file", () => {
+    expect(bootstrapCredentials({ QCMS_ADMIN_PASSWORD: "in-the-file" }, {}).password).toMatch(
+      /^dev-/,
+    );
   });
 });
 

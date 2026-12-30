@@ -450,7 +450,7 @@ Tracing is **off unless you set an endpoint** (task 054, ADR-34), and no viewer 
 
 ### A. The composed stack: `pnpm dev:up`
 
-The whole stack plus the toolbox, brought up and bootstrapped in one command. When it returns you can open the admin and **sign in**, with an account and password it printed:
+The whole stack plus the toolbox, brought up and bootstrapped in one command. When it returns you can open the admin and **sign in**, with the account it created and printed:
 
 ```sh
 # Once: copy the operator template and fill in every secret.
@@ -589,6 +589,7 @@ The service is behind a Compose `seed` profile, so `dev:up` neither builds nor r
 **What `dev:up` does beyond `docker compose up`**, because each piece is a step that used to be manual and easy to get wrong:
 
 - **It creates the first administrator, inside this stack.** The composed stack has a Postgres of its own, separate from the `7S20` database `pnpm dev:portal` uses, so `create-admin` is run in this stack's `api` container (`scripts/compose-admin.mjs`, the same step the full-stack harness uses). An admin created against the wrong database is invisible here, and the symptom is a sign-in that fails with nothing wrong anywhere you would look.
+- **You can choose that account's temporary password.** `dev:up` takes `QCMS_ADMIN_TEMP_PASSWORD` from your shell, else from `.env`, else generates one. An empty value counts as unset. Set it in `.env` and every new database gets the same one. It needs at least 12 characters and must pass the breach check, and first sign-in still forces a change (SEC-1). It applies only when the account is created: it does not reset the password of an existing one. `QCMS_ADMIN_EMAIL` follows the same shell, then `.env`, order and defaults to `dev@qcms.test`. A `QCMS_ADMIN_PASSWORD` exported for `create-admin` still works when the new name is unset, but `dev:up` never reads that name from `.env`.
 - **It is safe to re-run.** `create-admin` refuses once a Site administrator exists (SEC-1) and that refusal is correct, so a second `dev:up` reports the skip and prints the URLs rather than working around it. To get a fresh account, run `QCMS_PORT_SEAT=<your seat> pnpm dev:down` first: the volume goes with it.
 - **A promoted account prints no password.** If an interrupted first run left an ordinary account behind, the next `dev:up` promotes it to Site administrator and says so. Its existing password applies; the one `dev:up` generated is not printed, because it was never set.
 - **It pins `QCMS_ADMIN_AUTH_SECRET`** in `.env.dev-admin` (gitignored), generating one on first use. Unpinned, the API mints a fresh secret every boot, which makes an existing TOTP enrolment permanently unverifiable and burns a recovery code per restart - see the pinning note earlier in this guide. An exported value wins; `.env` is deliberately not consulted, so re-copying the operator template cannot silently replace a pinned secret with its placeholder. The file is made **owner-only on every run**, not just when it is created: if you already have one that other users on the machine can read, `dev:up` tightens it and prints one line saying so. (`writeFileSync`'s `mode` option applies only when the call creates the file, so setting it at creation would have protected the one case that needs it least.)
