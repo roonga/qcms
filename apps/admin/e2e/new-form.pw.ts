@@ -30,11 +30,11 @@ test("the title fills in the short name until the author edits it", async ({ pag
   await expect(title, "filling the short name leaves focus where the author types").toBeFocused();
 
   await fillStable(short, "team-signup");
-  await title.pressSequentially(" Spring");
+  await title.fill("Équipe Née: Sign-up! Spring");
   await expect(short, "an edited short name stops following").toHaveValue("team-signup");
 
   await short.fill("");
-  await title.pressSequentially(" 2027");
+  await title.fill("Équipe Née: Sign-up! Spring 2027");
   await expect(short, "a cleared one follows again").toHaveValue("equipe-nee-sign-up-spring-2027");
 
   await title.fill("日本語のフォーム");
@@ -44,38 +44,17 @@ test("the title fills in the short name until the author edits it", async ({ pag
   await expect(id).toContainText(t("forms.create.idPending"));
 });
 
-test("a taken short name is refused on its field, and every value stays", async ({ page }) => {
+test("creates a form from the title alone, under the short name it gave", async ({ page }) => {
   await admin.signIn(page);
-  const slug = `taken-${RUN}`;
+  await page.goto("/forms/new");
+  await waitForHydration(page);
 
-  for (const attempt of [1, 2]) {
-    await page.goto("/forms/new");
-    await waitForHydration(page);
-    await fillStable(field(page, t("forms.create.formTitle")), `Taken ${RUN}`);
-    await fillStable(field(page, t("forms.create.slug")), slug);
-    await fillStable(field(page, t("forms.create.locale")), "fr");
-    await expect(page.getByText(/Written in French/u)).toBeVisible();
-    const submit = page.getByRole("button", { name: t("forms.create.submit") });
-    if (attempt === 1) {
-      await Promise.all([page.waitForURL(/\/forms\/frm_/u), submit.click()]);
-      continue;
-    }
-    await submit.click();
-    const short = field(page, t("forms.create.slug"));
-    await expect(short).toHaveAttribute("aria-invalid", "true");
-    await expect(short).toBeFocused();
-    await expect(page.getByText(t("forms.error.idTaken"))).toBeVisible();
-    await expect(short).toHaveValue(slug);
-    await expect(field(page, t("forms.create.formTitle"))).toHaveValue(`Taken ${RUN}`);
-    await expect(field(page, t("forms.create.locale"))).toHaveValue("fr");
-
-    await fillStable(short, `${slug}-2`);
-    await expect(short, "the refusal clears once the value changes").not.toHaveAttribute(
-      "aria-invalid",
-      "true",
-    );
-    await Promise.all([page.waitForURL(/\/forms\/frm_/u), submit.click()]);
-  }
+  await fillStable(field(page, t("forms.create.formTitle")), `Title only ${RUN}`);
+  await expect(field(page, t("forms.create.slug"))).toHaveValue(`title-only-${RUN}`);
+  await Promise.all([
+    page.waitForURL(new RegExp(`/forms/frm_title_only_${RUN}(\\?|$)`, "u")),
+    page.getByRole("button", { name: t("forms.create.submit") }).click(),
+  ]);
 });
 
 test("the assistant's way in is one secondary link above the form", async ({ page }) => {

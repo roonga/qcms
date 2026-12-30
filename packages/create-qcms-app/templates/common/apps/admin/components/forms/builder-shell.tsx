@@ -27,6 +27,7 @@ import { SelectedQuestion } from "@/components/forms/selected-question";
 import { ConversationProvider, useConversation } from "@/lib/agent/conversation";
 import { clearBuilderFacts } from "@/lib/agent/builder-facts-store";
 import { publishHeld } from "@/lib/agent/held-store";
+import { useProposedForm } from "@/lib/agent/proposed-form-store";
 import { builderConversationKey } from "@/lib/agent/conversation-state";
 import {
   BUILDER_PREVIEW_MIN_WIDTH,
@@ -44,11 +45,13 @@ import type { DraftForm } from "@/lib/forms/types";
 import { useIsHydrated } from "@/lib/hydrated";
 import { t } from "@/lib/i18n";
 import { setBuilderSubjectName } from "@/lib/shell/builder-subject";
-import { NEW_FORM_BUILD_PATH, builderPath } from "@/lib/shell/modes";
+import { NEW_FORM_BUILD_PATH, NEW_FORM_PATH, builderPath } from "@/lib/shell/modes";
 
 import { BuilderAssistant, type BuilderEditActions } from "./builder-assistant";
 
 type PaneKey = "assistant" | "preview";
+
+const SHEET_FOCUS_QUERY = "(width >= 40rem)";
 
 function subscribeNarrow(listener: () => void): () => void {
   const query = window.matchMedia(BUILDER_TABS_QUERY);
@@ -78,10 +81,11 @@ interface AssistantSubject {
   readonly noDraftVersion?: number | undefined;
 }
 
-function subjectLabel(subject: AssistantSubject): string {
-  return subject.formId === null
-    ? t("builder.assistant.subjectNew")
-    : t("builder.assistant.subject", { name: subject.name });
+/** An existing form's subject: everything but the sheet before creation works on one. */
+type FormSubject = AssistantSubject & { readonly formId: string };
+
+function subjectLabel(subject: FormSubject): string {
+  return t("builder.assistant.subject", { name: subject.name });
 }
 
 function AssistantPane({
@@ -117,7 +121,7 @@ function AssistantPaneHead({
   paneWidth,
   onRestart,
 }: {
-  readonly subject: AssistantSubject;
+  readonly subject: FormSubject;
   readonly chipRef: RefObject<HTMLSpanElement | null>;
   /** Absent in the tabbed layout, where the pane has no width of its own to choose. */
   readonly paneWidth:
@@ -166,6 +170,12 @@ function AssistantPaneHead({
       </div>
     </div>
   );
+}
+
+/** A new conversation also drops whatever the old one held for confirmation. */
+function restartConversation(conversation: ReturnType<typeof useConversation>): void {
+  conversation.restart();
+  publishHeld(undefined);
 }
 
 /** The newest version the preview shows while no draft is open, and how to start one from it. */
@@ -283,14 +293,14 @@ function PreviewPane({
   appearanceHidden,
   onAppearanceDocked,
 }: {
-  readonly formId: string | null;
+  readonly formId: string;
   readonly source: BuilderPreviewSource | undefined;
   /** The draft's status strip, which the tabbed layout shows above both tabs instead. */
   readonly status: ReactNode;
   readonly appearanceHidden: boolean;
   readonly onAppearanceDocked: (docked: boolean) => void;
 }) {
-  if (formId !== null && source !== undefined && source.draft !== null) {
+  if (source !== undefined && source.draft !== null) {
     return (
       <div
         className="qcms-builder__pane-body qcms-builder__pane-body--preview"
@@ -311,11 +321,7 @@ function PreviewPane({
     <div className="qcms-builder__pane-body" data-testid="qcms-builder-preview">
       {status}
       <ProposedOutline
-        fallback={
-          <p className="text-sm text-(--color-text-muted)">
-            {formId === null ? t("builder.preview.newForm") : t("builder.preview.empty")}
-          </p>
-        }
+        fallback={<p className="text-sm text-(--color-text-muted)">{t("builder.preview.empty")}</p>}
       />
     </div>
   );
@@ -327,7 +333,7 @@ function Panes({
   noDraft,
   autoStart,
 }: {
-  readonly subject: AssistantSubject;
+  readonly subject: FormSubject;
   readonly source: BuilderPreviewSource | undefined;
   readonly noDraft: NoDraft | undefined;
   readonly autoStart: AutoStart;
@@ -376,8 +382,7 @@ function Panes({
   };
 
   const restart = (): void => {
-    conversation.restart();
-    publishHeld(undefined);
+    restartConversation(conversation);
     setAnnouncement(t("agent.new.announce"));
   };
 
@@ -405,24 +410,21 @@ function Panes({
     />
   );
 
-  const held = (body: ReactNode): ReactNode =>
-    formId === null ? (
-      body
-    ) : (
-      <HeldProvider
-        formId={formId}
-        userId={subject.userId}
-        draft={subject.draft}
-        card={subject.edits?.card}
-        builderPath={builderPath(formId)}
-        publishHref={builderPublishHref(formId)}
-        onShowAssistant={() => {
-          setSelected("assistant");
-        }}
-      >
-        {body}
-      </HeldProvider>
-    );
+  const held = (body: ReactNode): ReactNode => (
+    <HeldProvider
+      formId={formId}
+      userId={subject.userId}
+      draft={subject.draft}
+      card={subject.edits?.card}
+      builderPath={builderPath(formId)}
+      publishHref={builderPublishHref(formId)}
+      onShowAssistant={() => {
+        setSelected("assistant");
+      }}
+    >
+      {body}
+    </HeldProvider>
+  );
 
   if (narrow) {
     return held(
@@ -484,6 +486,92 @@ function Panes({
         {live}
       </section>
     </div>,
+  );
+}
+
+/**
+ * Before the form exists there is nothing to preview or publish, so the conversation stands alone
+ * in the middle of the screen, drawn as a sheet. It is a page rather than a modal: there is
+ * nothing behind it to keep focus away from, and its way out is a link.
+ */
+function NewFormSheet({ subject }: { readonly subject: AssistantSubject }) {
+  const conversation = useConversation();
+  const sheet = useRef<HTMLElement>(null);
+  const heading = useRef<HTMLHeadingElement>(null);
+  const [announcement, setAnnouncement] = useState("");
+  // Opening the sheet is asking to type, so the composer takes focus, except on a phone,
+  // where focus would raise the keyboard over the sheet before it has been read.
+  useEffect(() => {
+    if (!window.matchMedia(SHEET_FOCUS_QUERY).matches) return;
+    sheet.current?.querySelector("textarea")?.focus();
+  }, []);
+  const restart = (): void => {
+    restartConversation(conversation);
+    setAnnouncement(t("agent.new.announce"));
+  };
+  return (
+    <div className="qcms-builder__stage">
+      <section
+        ref={sheet}
+        className="qcms-builder__sheet"
+        aria-labelledby="qcms-builder-assistant-heading"
+        data-testid="qcms-builder-new-sheet"
+      >
+        <div className="qcms-assistant__header qcms-builder__pane-head">
+          <h2
+            ref={heading}
+            id="qcms-builder-assistant-heading"
+            tabIndex={-1}
+            className="qcms-builder__sheet-title"
+          >
+            <AssistMark size={24} decorative />
+            <span>{t("builder.new.title")}</span>
+          </h2>
+          <div className="qcms-assistant__controls">
+            <AssistIconButton
+              label={t("agent.new")}
+              testId="qcms-builder-assistant-new"
+              onPress={restart}
+            >
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <path d="M12 5v14M5 12h14" strokeLinecap="round" />
+              </svg>
+            </AssistIconButton>
+            <span className="qcms-assist-iconbtn">
+              <Link
+                href={NEW_FORM_PATH}
+                className="qcms-assist-iconbtn__button"
+                aria-label={t("builder.new.close")}
+                title={t("builder.new.close")}
+                data-testid="qcms-builder-new-close"
+              >
+                <span aria-hidden="true" className="qcms-assist-iconbtn__icon">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                    <path d="m6 6 12 12M18 6 6 18" strokeLinecap="round" />
+                  </svg>
+                </span>
+              </Link>
+            </span>
+          </div>
+        </div>
+        <ProposedOutlineDisclosure />
+        <AssistantPane subject={subject} returnFocusTo={heading} />
+        <p className="sr-only" aria-live="polite" data-testid="qcms-builder-pane-announce">
+          {announcement}
+        </p>
+      </section>
+    </div>
+  );
+}
+
+/* The outline a pending create card proposes, folded away so the conversation keeps the room. */
+function ProposedOutlineDisclosure() {
+  if (useProposedForm() === undefined) return null;
+  return (
+    <details className="qcms-builder__sheet-outline" data-testid="qcms-builder-new-outline">
+      <summary>{t("builder.new.outline")}</summary>
+      <ProposedOutline />
+    </details>
   );
 }
 
@@ -578,14 +666,13 @@ function Actions({
   formId,
   canPublish,
 }: {
-  readonly formId: string | null;
+  readonly formId: string;
   readonly canPublish: boolean;
 }) {
-  const publishReason =
-    formId === null ? t("builder.notYetCreated") : t("forms.workflow.noPublishPermission");
+  const publishReason = t("forms.workflow.noPublishPermission");
   return (
     <div className="qcms-builder__actions" data-testid="qcms-builder-actions">
-      {formId !== null && canPublish ? (
+      {canPublish ? (
         <Link
           className="qcms-button-link"
           href={builderPublishHref(formId)}
@@ -611,6 +698,37 @@ function Actions({
         </>
       )}
     </div>
+  );
+}
+
+/** An existing form's builder: its panes, or Start a new draft while it has no draft open. */
+function FormBody({
+  subject,
+  preview,
+  startDraft,
+  noDraft,
+  autoStart,
+}: {
+  readonly subject: FormSubject;
+  readonly preview: BuilderPreviewSource | undefined;
+  readonly startDraft: (() => Promise<StartDraftState>) | undefined;
+  readonly noDraft: NoDraft | undefined;
+  readonly autoStart: AutoStart;
+}) {
+  if (startDraft !== undefined && noDraft === undefined) return <StartDraft start={startDraft} />;
+  return (
+    <ConversationProvider
+      pathname={builderPath(subject.formId)}
+      userId={subject.userId}
+      storageKey={builderConversationKey(subject.userId, subject.workspaceId, subject.formId)}
+    >
+      <Panes
+        subject={{ ...subject, noDraftVersion: noDraft?.version }}
+        source={preview}
+        noDraft={noDraft}
+        autoStart={autoStart}
+      />
+    </ConversationProvider>
   );
 }
 
@@ -675,32 +793,29 @@ export function BuilderShell({
     <div className="qcms-builder" data-testid="qcms-builder" data-form-id={formId ?? ""}>
       <h1 className="sr-only">{t("builder.heading", { name })}</h1>
       <AutoStartAnnouncement autoStart={autoStart} />
-      <TopBarActions>
-        <Actions formId={formId} canPublish={canPublish} />
-      </TopBarActions>
-      {startDraft === undefined || noDraft !== undefined ? (
+      {formId !== null && (
+        <TopBarActions>
+          <Actions formId={formId} canPublish={canPublish} />
+        </TopBarActions>
+      )}
+      {formId === null ? (
         <ConversationProvider
-          pathname={formId === null ? NEW_FORM_BUILD_PATH : builderPath(formId)}
+          pathname={NEW_FORM_BUILD_PATH}
           userId={userId}
-          storageKey={builderConversationKey(userId, workspaceId, formId)}
+          storageKey={builderConversationKey(userId, workspaceId, null)}
         >
-          <Panes
-            subject={{
-              formId,
-              name,
-              userId,
-              workspaceId,
-              draft,
-              edits,
-              noDraftVersion: noDraft?.version,
-            }}
-            source={preview}
-            noDraft={noDraft}
-            autoStart={autoStart}
+          <NewFormSheet
+            subject={{ formId, name, userId, workspaceId, draft: null, edits: undefined }}
           />
         </ConversationProvider>
       ) : (
-        <StartDraft start={startDraft} />
+        <FormBody
+          subject={{ formId, name, userId, workspaceId, draft, edits }}
+          preview={preview}
+          startDraft={startDraft}
+          noDraft={noDraft}
+          autoStart={autoStart}
+        />
       )}
     </div>
   );

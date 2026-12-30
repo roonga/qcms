@@ -423,7 +423,7 @@ and no environment menu. The top bar is one row at every width: the switch is a 
 drawn as one segmented control, the side shown filled, each side its icon alone below 40rem.
 Form details, Rules, Preview and Versions carry the same switch at the end of their heading row.
 Editor returns to the form screen the tab entered from when that is one of those four,
-else Form details; for a new form, the New form screen. Below 64rem the assistant pane and the
+else Form details. Below 64rem the assistant pane and the
 preview are two tabs. The screen is one viewport tall: only the panes scroll. The preview is the
 left column and keeps `BUILDER_PREVIEW_MIN_WIDTH` (480px); the assistant pane is the right column
 and gives way first, with the dock's range of 320 to 560px, its 400px default, its resize edge on
@@ -434,6 +434,14 @@ column on the preview's leading edge, open by default and remembered open or clo
 lies over the preview while asked for and is not remembered. Its toggle is the first control of
 the preview toolbar, on the edge it opens from. A selected segment is filled with the primary
 colour, outlined in high contrast and drawn as Highlight in forced colours.
+
+Before a new form exists, `/forms/new/build` draws neither pane, Publish nor the switch: the
+conversation is one sheet centred under the top bar, at most 45rem wide, edge to edge below the
+compact width (C11). Its header names it, "Build a form with the assistant", and holds New
+conversation and a close link back to New form. It is a page drawn as a sheet rather than a modal
+dialog: nothing sits behind it, and Escape stays with the composer and the cards. A pending create
+card's outline folds into the sheet as a disclosure. Once the card is confirmed the builder opens
+on the new form as above, with the same conversation.
 
 ## 8. Spacing and typography
 
