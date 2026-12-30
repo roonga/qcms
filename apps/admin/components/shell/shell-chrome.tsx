@@ -165,7 +165,7 @@ function BuilderGroup({
       data-testid="qcms-mode-header"
       data-mode="builder"
     >
-      {/* A form not created yet has no editor to switch to: its sheet carries the way back. */}
+      {/* A form not created yet has no editor to switch to: the preview pane links back to New form. */}
       {formId !== null && (
         <FormModeSwitch
           current="builder"

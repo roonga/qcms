@@ -2,7 +2,6 @@ import Link from "next/link";
 import type { Metadata } from "next";
 
 import { AssistMark } from "@/components/forms/assist-mark";
-import { Card } from "@/components/kit";
 import { holdsEditForms } from "@/lib/forms/build-access";
 import { t } from "@/lib/i18n";
 import { pageMetadata } from "@/lib/page-title";
@@ -66,11 +65,7 @@ export default async function NewFormPage() {
             {t("forms.create.blank")}
           </h2>
         )}
-        <div className="qcms-card">
-          <Card padding="md" radius="md" border>
-            <CreateForm action={createFormAction} />
-          </Card>
-        </div>
+        <CreateForm action={createFormAction} />
       </section>
     </div>
   );

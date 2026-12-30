@@ -34,7 +34,7 @@ type Screen = { readonly path: string; readonly cap: Cap; readonly marker?: stri
 function screens(sessionId: string, accountId: string): readonly Screen[] {
   return [
     { path: "/forms", cap: "wide" },
-    { path: "/forms/new", cap: "prose" },
+    { path: "/forms/new", cap: "wide" },
     { path: "/forms/new/build", cap: "full" },
     { path: `/forms/${FORM_ID}`, cap: "wide" },
     { path: `/forms/${FORM_ID}/build`, cap: "full" },

@@ -685,9 +685,10 @@ export const messages = {
   "forms.new": "New form",
 
   "builder.newForm": "New form",
-  "builder.new.title": "Build a form with the assistant",
-  "builder.new.close": "Back to New form",
-  "builder.new.outline": "The form the card proposes",
+  "builder.new.introHeading": "Describe the form to the assistant",
+  "builder.new.intro":
+    "Say what the form is for and what it should ask. The assistant drafts it and shows a card for you to confirm; nothing is created until you do. The preview appears here once the form exists.",
+  "builder.new.back": "Back to New form",
   "builder.heading": "Assistant: {name}",
   "builder.publish": "Publish",
   "builder.panes": "Builder panes",
@@ -695,6 +696,7 @@ export const messages = {
   "builder.pane.preview": "Preview",
   "builder.pane.width": "Pane width",
   "builder.assistant.subject": "Editing {name}",
+  "builder.assistant.subjectNew": "Creating a new form",
   "builder.assistant.empty":
     "Say what this form should ask. The assistant edits the draft, and a card asks you to confirm anything it cannot undo.",
   "builder.assistant.emptyNew":

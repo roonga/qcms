@@ -62,7 +62,7 @@ test("abandoning the New form builder before Confirm leaves no form", async ({ p
   await expect(card(page)).toBeVisible({ timeout: 30_000 });
   await Promise.all([
     page.waitForURL(/\/forms\/new$/u),
-    page.getByRole("link", { name: t("builder.new.close") }).click(),
+    page.getByRole("link", { name: t("builder.new.back") }).click(),
   ]);
 
   const gone = await page.request.get(`/forms/${formIdFor(word)}/build`);

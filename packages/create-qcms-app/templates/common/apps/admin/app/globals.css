@@ -558,8 +558,7 @@ input:not([type="checkbox"], [type="radio"], [type="hidden"], [data-qcms-theme-s
   block-size: calc(100dvh - var(--admin-topbar-layout-h, var(--admin-topbar-h)));
   overflow: clip;
 }
-.qcms-builder
-  > :is(.qcms-builder__panes, .qcms-builder__tabs, .qcms-builder__start, .qcms-builder__stage) {
+.qcms-builder > :is(.qcms-builder__panes, .qcms-builder__tabs, .qcms-builder__start) {
   flex: 1 1 auto;
   min-block-size: 0;
 }
@@ -729,63 +728,19 @@ input:not([type="checkbox"], [type="radio"], [type="hidden"], [data-qcms-theme-s
   font-size: 0.875rem;
   color: var(--color-text-muted);
 }
-/* Before the form exists the conversation is a sheet in the middle of the screen; on a phone it
-   is the whole screen. */
-.qcms-builder__stage {
-  display: flex;
-  justify-content: center;
-  padding: 0;
-}
-.qcms-builder__sheet {
+/* Before the form exists the preview's place holds what to do, set as a short note. */
+.qcms-builder__intro {
   display: flex;
   flex-direction: column;
-  inline-size: 100%;
-  min-block-size: 0;
-  background-color: var(--color-surface);
-}
-@variant compact {
-  .qcms-builder__stage {
-    padding: var(--space-6) var(--space-4);
-  }
-  .qcms-builder__sheet {
-    inline-size: min(100%, 45rem);
-    overflow: clip;
-    border: 1px solid var(--color-border-strong);
-    border-radius: var(--radius-modal);
-    box-shadow:
-      0 2px 4px hsl(var(--shadow-color) / 0.1),
-      0 30px 70px -30px hsl(var(--shadow-color) / 0.4);
-  }
-  :root.hc .qcms-builder__sheet {
-    border-width: 2px;
-    box-shadow: none;
-  }
-}
-.qcms-builder__sheet-title {
-  display: flex;
-  flex: 1 1 auto;
-  align-items: center;
   gap: var(--space-2);
-  min-inline-size: 0;
-  margin: 0;
-  font-size: 16px;
-  line-height: 24px;
-  font-weight: 600;
-}
-.qcms-builder__sheet-title:focus {
-  outline: none;
-}
-.qcms-builder__sheet-outline {
-  max-block-size: 40%;
-  overflow-y: auto;
-  margin: var(--space-3) var(--space-4) 0;
-  padding: var(--space-2) var(--space-3);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-card);
-}
-.qcms-builder__sheet-outline > summary {
-  cursor: pointer;
+  max-inline-size: var(--container-measure-prose);
+  color: var(--color-text-muted);
   font-size: 14px;
+}
+.qcms-builder__intro-heading {
+  margin: 0;
+  color: var(--color-text);
+  font-size: 16px;
   font-weight: 600;
 }
 .qcms-builder__tabs {
@@ -3072,12 +3027,31 @@ div:has(> [role="dialog"] [data-qcms-dialog="card"]) {
   border-block-end-color: var(--color-border-strong);
 }
 
-/* New form: the assistant's way in as one secondary row, then the blank form, at one width. */
+/* New form is one panel drawn like a dialog in the middle of the content column: the assistant's
+   way in as a secondary row, then the blank form. On a phone it is the column itself. */
 .qcms-new-form {
   display: flex;
   flex-direction: column;
   gap: var(--space-5);
-  max-inline-size: 40rem;
+  inline-size: 100%;
+  max-inline-size: var(--container-measure-prose);
+  margin-inline: auto;
+}
+@variant compact {
+  .qcms-new-form {
+    margin-block-start: var(--space-4);
+    padding: var(--space-6);
+    border: 1px solid var(--color-border-strong);
+    border-radius: var(--radius-modal);
+    background-color: var(--color-surface);
+    box-shadow:
+      0 2px 4px hsl(var(--shadow-color) / 0.1),
+      0 30px 70px -30px hsl(var(--shadow-color) / 0.4);
+  }
+  :root.hc .qcms-new-form {
+    border-width: 2px;
+    box-shadow: none;
+  }
 }
 .qcms-new-form__assistant {
   display: flex;

@@ -368,7 +368,8 @@ builder's top bar is one row: the two-way switch (Editor, Assistant), its subjec
 its actions; Editor returns to the form screen the user entered
 from. New form draws no rail because the Forms
 list has no rail rows and a creating screen filters nothing; it keeps the breadcrumb row, the
-heading and the actions every other screen has.
+heading and the actions every other screen has. Its content is one 40rem panel centred in a wide
+content column and drawn like a dialog, edge to edge below the compact width.
 
 ### Areas and their rails
 
@@ -435,13 +436,11 @@ lies over the preview while asked for and is not remembered. Its toggle is the f
 the preview toolbar, on the edge it opens from. A selected segment is filled with the primary
 colour, outlined in high contrast and drawn as Highlight in forced colours.
 
-Before a new form exists, `/forms/new/build` draws neither pane, Publish nor the switch: the
-conversation is one sheet centred under the top bar, at most 45rem wide, edge to edge below the
-compact width (C11). Its header names it, "Build a form with the assistant", and holds New
-conversation and a close link back to New form. It is a page drawn as a sheet rather than a modal
-dialog: nothing sits behind it, and Escape stays with the composer and the cards. A pending create
-card's outline folds into the sheet as a disclosure. Once the card is confirmed the builder opens
-on the new form as above, with the same conversation.
+Before a new form exists, `/forms/new/build` keeps both panes but draws no Publish and no switch,
+since there is nothing to publish and no editor to switch to. In the preview's place it says what
+to do: describe the form to the assistant, and nothing is created until the card is confirmed. A
+link back to New form sits below it, and below a pending create card's outline when one shows.
+Once the card is confirmed the builder opens on the new form as above, with the same conversation.
 
 ## 8. Spacing and typography
 

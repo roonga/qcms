@@ -82,23 +82,16 @@ describe("the builder's heading row", () => {
     );
   });
 
-  it("draws no action and no preview until a new form exists, only the conversation sheet", () => {
+  it("draws no action until a new form exists, and says what to do where the preview goes", () => {
     render(shell({ formId: null, name: "New form", canPublish: false }));
     expect(screen.queryByTestId("qcms-builder-actions")).toBeNull();
-    expect(screen.queryByRole("region", { name: "Preview" })).toBeNull();
-    expect(screen.queryByRole("tablist")).toBeNull();
-    const sheet = screen.getByRole("region", { name: t("builder.new.title") });
-    expect(sheet.querySelector('[data-testid="qcms-assistant-composer"]')).not.toBeNull();
-    expect(screen.getByRole("link", { name: t("builder.new.close") }).getAttribute("href")).toBe(
+    expect(screen.queryByRole("button", { name: t("forms.versions.publishEntry") })).toBeNull();
+    const intro = screen.getByTestId("qcms-builder-new-intro");
+    expect(intro.textContent).toContain(t("builder.new.intro"));
+    expect(screen.getByRole("link", { name: t("builder.new.back") }).getAttribute("href")).toBe(
       "/forms/new",
     );
-  });
-
-  it("keeps the sheet below 64rem too, with no tabs", () => {
-    viewport(true);
-    render(shell({ formId: null, name: "New form", canPublish: false }));
-    expect(screen.getByRole("region", { name: t("builder.new.title") })).toBeTruthy();
-    expect(screen.queryByRole("tablist")).toBeNull();
+    expect(screen.getByRole("region", { name: "Assistant" })).toBeTruthy();
   });
 
   it("draws its actions in the top bar's slot when the shell leaves one", () => {
