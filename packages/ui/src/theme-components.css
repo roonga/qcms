@@ -25,6 +25,19 @@
   padding-inline: var(--space-control-pad-x);
 }
 
+/* The token is a one-line control's whole outer height: the line centres in it, so the vendored
+   vertical padding, which outgrew the lower densities, is dropped. */
+[data-qcms-theme-scope]
+  [data-qcms-field]
+  :is(
+    input:not([type="radio"], [type="checkbox"], [type="hidden"], [hidden]),
+    select,
+    button[data-rac][aria-haspopup="listbox"],
+    [role="group"][data-rac]:is(:has(> input), :has([role="spinbutton"]))
+  ) {
+  padding-block: 0;
+}
+
 /* The `:has()` tests distinguish a control box from a checkbox group, which
    react-aria also renders with `role="group"` but which is a stack of option rows. */
 [data-qcms-theme-scope]
@@ -32,11 +45,21 @@
   [role="group"][data-rac]:is(:has(> input), :has([role="spinbutton"])) {
   border-radius: var(--radius-control);
   min-height: var(--space-control-h);
+  background-color: var(--color-background);
 }
 
-/* Inside that box, so it must not draw a second one. */
+/* Inside that box, so it must not draw a second one, and a button takes the box's height. */
 [data-qcms-theme-scope] [data-qcms-field] [role="group"][data-rac] > input {
   border-radius: 0;
+  min-height: 0;
+}
+
+[data-qcms-theme-scope]
+  [data-qcms-field]
+  [role="group"][data-rac]:is(:has(> input), :has([role="spinbutton"]))
+  > button {
+  align-self: stretch;
+  height: auto;
   min-height: 0;
 }
 
@@ -47,7 +70,7 @@
 /* The popover is portalled to the document body, so it is matched below without the
    field wrapper. A host that mounts the carrier on a container rather than on <html>
    must portal its popovers inside that container for those rules to reach. */
-[data-qcms-theme-scope] [data-qcms-field] button[data-rac][aria-haspopup] {
+[data-qcms-theme-scope] [data-qcms-field] button[data-rac][aria-haspopup="listbox"] {
   border-radius: var(--radius-control);
   min-height: var(--space-control-h);
   padding-inline: var(--space-control-pad-x);
