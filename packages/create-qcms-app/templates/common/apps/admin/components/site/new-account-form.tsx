@@ -105,7 +105,7 @@ export function NewAccountForm({
       )}
       {state.status === "error" && <Alert variant="error">{state.message}</Alert>}
 
-      <div className="flex max-w-xl flex-col gap-4">
+      <div className="qcms-form-column">
         <TextField
           name="email"
           type="email"

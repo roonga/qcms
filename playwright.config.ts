@@ -94,6 +94,7 @@ const MULTI_VIEWPORT_SPECS = [
   "**/submit-refusal.pw.ts",
   "**/submit-refusal-repeat.pw.ts",
   "**/relative-date-bounds.pw.ts",
+  "**/control-height.pw.ts",
 ];
 
 export default defineConfig({

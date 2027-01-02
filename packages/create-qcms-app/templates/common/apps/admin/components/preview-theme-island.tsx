@@ -2,6 +2,7 @@
 
 import { useState, type CSSProperties, type ReactNode, type Ref } from "react";
 
+import { FieldRow } from "@/components/field-row";
 import { Select } from "@/components/kit";
 import { t } from "@/lib/i18n";
 import {
@@ -30,7 +31,7 @@ export function PreviewThemeIsland({
 
   return (
     <div className="qcms-preview-island" data-testid="qcms-preview-island">
-      <div className="qcms-preview-switcher" data-testid="qcms-preview-switcher">
+      <FieldRow data-testid="qcms-preview-switcher">
         <Select
           label={t("preview.island.theme")}
           value={theme}
@@ -53,7 +54,7 @@ export function PreviewThemeIsland({
             setMode(parsePreviewMode(next) ?? DEFAULT_PREVIEW_MODE);
           }}
         />
-      </div>
+      </FieldRow>
       <Frame label={frameLabel}>
         <PreviewSurface theme={theme} classes={[mode]}>
           {children}

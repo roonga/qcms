@@ -131,7 +131,7 @@ export function GrantForm({
             </div>
           </div>
           {status}
-          <div className="flex min-w-0 max-w-xl flex-col gap-4">
+          <div className="qcms-form-column">
             <HeadingMarker control="membership.grant" block>
               <TextField
                 label={t("membership.grant.email")}

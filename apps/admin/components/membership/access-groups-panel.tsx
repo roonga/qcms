@@ -8,6 +8,7 @@ import { UncoveredNotice } from "@/components/access/uncovered-notice";
 import { HeadingMarker } from "@/components/agent/heading-marker";
 import { HelpTip } from "@/components/help-tip";
 import { Alert, Button, Menu } from "@/components/kit";
+import { RowOpener } from "@/components/row-opener";
 import { menuClasses } from "@/components/menu-slots";
 import { SideSheet } from "@/components/side-sheet";
 import { environmentLabel } from "@/lib/environment";
@@ -182,9 +183,7 @@ export function AccessGroupsPanel({
                 {groups.map((group) => (
                   <tr key={group.teamId} data-group-name={group.name}>
                     <td>
-                      <Button
-                        variant="secondary"
-                        size="md"
+                      <RowOpener
                         onPress={() => {
                           setState({ status: "idle" });
                           setActError(undefined);
@@ -196,7 +195,7 @@ export function AccessGroupsPanel({
                           visible={group.name}
                           name={t("membership.groups.open", { name: group.name })}
                         />
-                      </Button>
+                      </RowOpener>
                       {isStarterName(group.name) && (
                         <>
                           {" "}

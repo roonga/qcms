@@ -7,7 +7,8 @@ import { AccessPreview } from "@/components/access/access-preview";
 import { ConfirmAct } from "@/components/access/confirm-act";
 import { HeadingMarker } from "@/components/agent/heading-marker";
 import { HelpTip } from "@/components/help-tip";
-import { Alert, Button } from "@/components/kit";
+import { Alert } from "@/components/kit";
+import { RowOpener } from "@/components/row-opener";
 import { t } from "@/lib/i18n";
 import { accessDelta, type AccessCapabilities } from "@/lib/membership/access-patterns";
 import { grantOf, liveGrants, type PersonRow } from "@/lib/membership/people";
@@ -155,9 +156,7 @@ export function MembersPanel({
                   {people.map((person) => (
                     <tr key={person.userId} data-person={person.email}>
                       <td>
-                        <Button
-                          variant="secondary"
-                          size="md"
+                        <RowOpener
                           onPress={() => {
                             setState({ status: "idle" });
                             setActError(undefined);
@@ -168,7 +167,7 @@ export function MembersPanel({
                             visible={labelOf(person)}
                             name={t("membership.members.open", { person: labelOf(person) })}
                           />
-                        </Button>
+                        </RowOpener>
                         <span className="block text-xs break-all text-(--color-text-muted)">
                           {person.email}
                         </span>

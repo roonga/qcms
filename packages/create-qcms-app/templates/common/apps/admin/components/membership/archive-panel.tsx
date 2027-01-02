@@ -76,16 +76,18 @@ export function ArchivePanel({
 
           <p className="text-sm">{t("membership.archive.cannotUndo", { name })}</p>
 
-          <TextField
-            label={t("access.confirm.typedLabel", { name })}
-            description={t("membership.archive.typedHint")}
-            value={typed}
-            autoComplete="off"
-            isDisabled={pending || blockers.length > 0}
-            isInvalid={typed !== "" && !matched}
-            errorMessage={t("access.confirm.typedMismatch", { name })}
-            onChange={setTyped}
-          />
+          <div className="qcms-form-column">
+            <TextField
+              label={t("access.confirm.typedLabel", { name })}
+              description={t("membership.archive.typedHint")}
+              value={typed}
+              autoComplete="off"
+              isDisabled={pending || blockers.length > 0}
+              isInvalid={typed !== "" && !matched}
+              errorMessage={t("access.confirm.typedMismatch", { name })}
+              onChange={setTyped}
+            />
+          </div>
 
           <div>
             <Button

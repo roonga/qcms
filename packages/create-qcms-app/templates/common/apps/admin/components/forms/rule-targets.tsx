@@ -2,6 +2,7 @@
 
 import { useId, useState, type ReactNode } from "react";
 
+import { FieldRow } from "@/components/field-row";
 import { FieldHelp, HelpDisc } from "@/components/help-tip";
 import { Alert, Checkbox, TextField } from "@/components/kit";
 import { pinnedQuestionChoices } from "@/lib/forms/readable-choices";
@@ -71,7 +72,17 @@ export function RuleTargets({
                   })}
             </p>
 
-            <div className="qcms-targets__filter">
+            <FieldRow
+              actions={
+                <p
+                  aria-live="polite"
+                  className="text-sm text-(--color-text-muted)"
+                  data-testid="qcms-targets-count"
+                >
+                  {t("forms.rule.targetsShowing", { shown: visible, total })}
+                </p>
+              }
+            >
               <FieldHelp help={t("forms.rule.targetsFilterHint")}>
                 <TextField
                   label={t("forms.rule.targetsFilter")}
@@ -79,14 +90,7 @@ export function RuleTargets({
                   onChange={setQuery}
                 />
               </FieldHelp>
-              <p
-                aria-live="polite"
-                className="text-sm text-(--color-text-muted)"
-                data-testid="qcms-targets-count"
-              >
-                {t("forms.rule.targetsShowing", { shown: visible, total })}
-              </p>
-            </div>
+            </FieldRow>
 
             {visible === 0 ? (
               <p className="text-sm text-(--color-text-muted)">{t("forms.rule.targetsNoMatch")}</p>

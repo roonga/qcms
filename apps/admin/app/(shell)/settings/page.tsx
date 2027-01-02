@@ -97,11 +97,7 @@ export default async function SettingsPage({
               {params.compromised !== undefined && (
                 <Alert variant="error">{t("settings.passwordCompromised")}</Alert>
               )}
-              <form
-                method="post"
-                action="/settings/password"
-                className="flex max-w-sm flex-col gap-4"
-              >
+              <form method="post" action="/settings/password" className="qcms-form-column">
                 <TextField
                   name="currentPassword"
                   type="password"
@@ -146,7 +142,7 @@ export default async function SettingsPage({
                   <form
                     method="post"
                     action="/settings/two-factor/replace"
-                    className="flex max-w-sm flex-col gap-4"
+                    className="qcms-form-column"
                   >
                     <TextField
                       name="password"
@@ -180,7 +176,7 @@ export default async function SettingsPage({
                   <form
                     method="post"
                     action="/settings/recovery-codes"
-                    className="flex max-w-sm flex-col gap-4"
+                    className="qcms-form-column"
                   >
                     <TextField
                       name="password"

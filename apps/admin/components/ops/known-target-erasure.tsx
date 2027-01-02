@@ -100,7 +100,7 @@ export function KnownTargetErasure({
 
   return (
     <section className="flex flex-col gap-4" data-testid="qcms-known-target-erasure">
-      <form className="flex flex-col items-start gap-3" onSubmit={find} noValidate>
+      <form className="qcms-form-column" onSubmit={find} noValidate>
         <TextField
           label={t("ops.erase.known.sessionLabel")}
           value={typed}
@@ -112,9 +112,11 @@ export function KnownTargetErasure({
             setErased(null);
           }}
         />
-        <Button type="submit" variant="secondary" size="md" isDisabled={isPending}>
-          {isPending && !dialog ? t("ops.common.working") : t("ops.erase.known.find")}
-        </Button>
+        <div>
+          <Button type="submit" variant="secondary" size="md" isDisabled={isPending}>
+            {isPending && !dialog ? t("ops.common.working") : t("ops.erase.known.find")}
+          </Button>
+        </div>
       </form>
 
       <div

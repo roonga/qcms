@@ -8,6 +8,7 @@ import { HeadingMarker } from "@/components/agent/heading-marker";
 import { ListPager } from "@/components/list-pager";
 import { EmptyState } from "@/components/empty-state";
 import { EntityId } from "@/components/entity-id";
+import { FieldRow } from "@/components/field-row";
 import { Alert, Button, DatePicker, Dialog, Select } from "@/components/kit";
 import { BulkEraseDialog } from "@/components/ops/bulk-erase-dialog";
 import { FlagTag } from "@/components/ops/ops-tags";
@@ -181,12 +182,33 @@ export function ResponseBrowser({
       </div>
 
       <div className="qcms-filters">
-        <div
+        <FieldRow
           role="group"
           aria-label={t("ops.responses.filters")}
           aria-describedby={DAY_HINT_ID}
-          className="qcms-filters__row"
           data-testid="qcms-response-filters"
+          actions={
+            <>
+              <Button variant="secondary" size="md" isDisabled={isPending} onPress={apply}>
+                {t("ops.responses.filter.apply")}
+              </Button>
+              <Button variant="ghost" size="md" isDisabled={isPending} onPress={clear}>
+                {t("ops.responses.filter.clear")}
+              </Button>
+              <HeadingMarker control="responses.export">
+                <Button
+                  variant="primary"
+                  size="md"
+                  isDisabled={operatorZone === null}
+                  onPress={() => {
+                    setExporting(true);
+                  }}
+                >
+                  {t("ops.export.open")}
+                </Button>
+              </HeadingMarker>
+            </>
+          }
         >
           <Select
             label={t("ops.responses.filter.version")}
@@ -222,27 +244,7 @@ export function ResponseBrowser({
             ]}
             onChange={setFlagged}
           />
-          <div className="qcms-filters__cell">
-            <Button variant="secondary" size="md" isDisabled={isPending} onPress={apply}>
-              {t("ops.responses.filter.apply")}
-            </Button>
-            <Button variant="ghost" size="md" isDisabled={isPending} onPress={clear}>
-              {t("ops.responses.filter.clear")}
-            </Button>
-            <HeadingMarker control="responses.export">
-              <Button
-                variant="primary"
-                size="md"
-                isDisabled={operatorZone === null}
-                onPress={() => {
-                  setExporting(true);
-                }}
-              >
-                {t("ops.export.open")}
-              </Button>
-            </HeadingMarker>
-          </div>
-        </div>
+        </FieldRow>
         {/* One hint for both dates: under each of them it repeated itself and stood their labels off
             the row's own line. */}
         <p id={DAY_HINT_ID} className="qcms-filters__hint">

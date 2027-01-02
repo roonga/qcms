@@ -209,13 +209,17 @@ Density is set by the deployment (`QCMS_PORTAL_DENSITY`) or by a form's appearan
 never by the respondent (Q6), and it is the only axis that moves these five values. Comfortable is the base anchor block, so it carries
 no class.
 
-| Token                   | Compact           | Comfortable (default) | Spacious       | Applies to                                              |
-| ----------------------- | ----------------- | --------------------- | -------------- | ------------------------------------------------------- |
-| `--space-control-h`     | 36px              | 44px                  | 52px           | input / textarea / date box / select trigger min-height |
-| `--space-control-pad-x` | 0.7rem            | 0.9rem                | 1.1rem         | control and option-row inline padding                   |
-| `--space-field-gap`     | 1.25em            | 2em                   | 2.75em         | question-to-question rhythm                             |
-| `--space-section-pad`   | 0.875rem / 1.5rem | 1.25rem / 2.25rem     | 1.75rem / 3rem | step-card padding, narrow / `sm` and wider              |
-| `--space-stack`         | 0.375rem          | 0.5rem                | 0.75rem        | label-to-control gap, option-row block padding          |
+| Token                   | Compact           | Comfortable (default) | Spacious       | Applies to                                          |
+| ----------------------- | ----------------- | --------------------- | -------------- | --------------------------------------------------- |
+| `--space-control-h`     | 36px              | 44px                  | 52px           | outer height of a one-line field, Back and Continue |
+| `--space-control-pad-x` | 0.7rem            | 0.9rem                | 1.1rem         | control and option-row inline padding               |
+| `--space-field-gap`     | 1.25em            | 2em                   | 2.75em         | question-to-question rhythm                         |
+| `--space-section-pad`   | 0.875rem / 1.5rem | 1.25rem / 2.25rem     | 1.75rem / 3rem | step-card padding, narrow / `sm` and wider          |
+| `--space-stack`         | 0.375rem          | 0.5rem                | 0.75rem        | label-to-control gap, option-row block padding      |
+
+`--space-control-h` is a minimum that a one-line control meets exactly, because it
+carries no vertical padding of its own. Text larger than the control grows it, and a
+long-answer box takes the token as its floor only.
 
 Four rules bound what a density level may do, and each is asserted by
 `packages/ui/src/theme-tokens.test.ts` over the shipped CSS:

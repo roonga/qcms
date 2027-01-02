@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useMemo, useState } from "react";
 
 import { EmptyState } from "@/components/empty-state";
+import { FieldRow } from "@/components/field-row";
 import { Button, Select } from "@/components/kit";
 import { OperatorDay } from "@/components/operator-time";
 import { diffDefinitions, type DiffRow } from "@/lib/forms/version-diff";
@@ -165,7 +166,21 @@ export function VersionHistory({
         <h2 id="qcms-diff-heading" className="text-base font-semibold text-(--color-text)">
           {t("forms.history.compare")}
         </h2>
-        <div className="flex flex-wrap items-end gap-3">
+        <FieldRow
+          actions={
+            <Button
+              variant="ghost"
+              size="md"
+              isDisabled={older === "" && newer === ""}
+              onPress={() => {
+                setOlder("");
+                setNewer("");
+              }}
+            >
+              {t("forms.history.clearCompare")}
+            </Button>
+          }
+        >
           <Select
             label={t("forms.history.olderLabel")}
             items={items}
@@ -178,18 +193,7 @@ export function VersionHistory({
             value={newer}
             onChange={setNewer}
           />
-          <Button
-            variant="ghost"
-            size="md"
-            isDisabled={older === "" && newer === ""}
-            onPress={() => {
-              setOlder("");
-              setNewer("");
-            }}
-          >
-            {t("forms.history.clearCompare")}
-          </Button>
-        </div>
+        </FieldRow>
 
         {diff === undefined ? (
           <p className="text-sm text-(--color-text-muted)">{t("forms.history.compareNone")}</p>

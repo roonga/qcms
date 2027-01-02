@@ -2,6 +2,7 @@
 
 import type { Dispatch, SetStateAction } from "react";
 
+import { FieldRow } from "@/components/field-row";
 import { NumberField } from "@/components/kit";
 import { PREVIEW_INSTANCE_CAP } from "@/lib/forms/builder-state";
 import { countBounds } from "@/lib/forms/draft";
@@ -27,7 +28,7 @@ export function PreviewInstanceCounts({
 }) {
   if (groups.length === 0) return null;
   return (
-    <div className="flex flex-wrap items-end gap-3" data-testid="qcms-preview-instances">
+    <FieldRow data-testid="qcms-preview-instances">
       {groups.map((group) => (
         <NumberField
           key={group.groupId}
@@ -45,6 +46,6 @@ export function PreviewInstanceCounts({
           }}
         />
       ))}
-    </div>
+    </FieldRow>
   );
 }

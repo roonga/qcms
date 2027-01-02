@@ -51,7 +51,7 @@ export function MoveFormPanel({
 
   return (
     <section className="flex min-w-0 flex-col gap-4" data-testid="qcms-move-form">
-      <form method="get" className="flex min-w-0 flex-col gap-2">
+      <form method="get" className="qcms-form-column">
         <Select
           name="to"
           label={t("forms.move.destination")}

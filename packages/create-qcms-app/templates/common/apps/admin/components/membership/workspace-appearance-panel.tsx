@@ -2,6 +2,7 @@
 
 import { useRef, useState, useTransition, type ReactNode } from "react";
 
+import { FieldRow } from "@/components/field-row";
 import { Alert, SwitchButton, SwitchField, TextField } from "@/components/kit";
 import { themeSwatch, type ThemePalettes } from "@/lib/forms/appearance-edit";
 import { LOGO_ACCEPT, LOGO_MAX_LABEL, logoSizeRefusal } from "@/lib/forms/logo";
@@ -69,31 +70,36 @@ function ThemeRow({
   function body(): ReactNode {
     if (renaming) {
       return (
-        <div className="qcms-themes__rename">
+        <FieldRow
+          actions={
+            <>
+              <button
+                type="button"
+                className="qcms-themes__action"
+                disabled={pending || name.trim() === ""}
+                onClick={() => {
+                  setRenaming(false);
+                  onRename(theme.themeId, name.trim());
+                }}
+              >
+                {t("themes.rename.save")}
+              </button>
+              <button
+                type="button"
+                className="qcms-themes__action"
+                disabled={pending}
+                onClick={() => {
+                  setName(theme.name);
+                  setRenaming(false);
+                }}
+              >
+                {t("themes.rename.cancel")}
+              </button>
+            </>
+          }
+        >
           <TextField label={t("themes.rename.label")} value={name} onChange={setName} />
-          <button
-            type="button"
-            className="qcms-themes__action"
-            disabled={pending || name.trim() === ""}
-            onClick={() => {
-              setRenaming(false);
-              onRename(theme.themeId, name.trim());
-            }}
-          >
-            {t("themes.rename.save")}
-          </button>
-          <button
-            type="button"
-            className="qcms-themes__action"
-            disabled={pending}
-            onClick={() => {
-              setName(theme.name);
-              setRenaming(false);
-            }}
-          >
-            {t("themes.rename.cancel")}
-          </button>
-        </div>
+        </FieldRow>
       );
     }
     if (confirming) {

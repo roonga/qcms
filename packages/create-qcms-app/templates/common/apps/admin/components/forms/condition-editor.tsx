@@ -1,5 +1,6 @@
 "use client";
 
+import { FieldRow } from "@/components/field-row";
 import { Button, Select, TextField } from "@/components/kit";
 import { SearchableSelect } from "@/components/searchable-select";
 import {
@@ -59,7 +60,7 @@ export function ConditionEditor({
 }) {
   return (
     <div className="qcms-scroll-x flex flex-col gap-4">
-      <fieldset className="qcms-fieldset qcms-fieldset--flat">
+      <fieldset className="qcms-fieldset qcms-fieldset--flat qcms-editor-column">
         <legend className="qcms-fieldset__legend">{t("forms.rule.when")}</legend>
         <ConditionNode
           draft={draft}
@@ -180,7 +181,7 @@ function GroupReadControls({
 
   return (
     <div className="flex flex-col gap-2">
-      <div className="flex flex-wrap items-end gap-3">
+      <FieldRow>
         <Select
           label={t("forms.rule.group")}
           value={node.groupId}
@@ -227,7 +228,7 @@ function GroupReadControls({
             />
           </>
         )}
-      </div>
+      </FieldRow>
 
       {node.op === "everyInstance" && (
         <p className="text-sm text-(--color-text-muted)" data-testid="qcms-every-reading">
@@ -343,7 +344,7 @@ function LeafControls({
   const kind = operandKind(node.op, context.type);
 
   return (
-    <div className="flex flex-wrap items-end gap-3">
+    <FieldRow>
       <Select
         label={t("forms.rule.question")}
         value={questionId}
@@ -369,7 +370,7 @@ function LeafControls({
           onReplace(replaceAt(root, path, withOperand(node, value)));
         }}
       />
-    </div>
+    </FieldRow>
   );
 }
 
