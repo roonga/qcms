@@ -2034,7 +2034,7 @@ h3 {
   border: 0;
   background: none;
   text-align: start;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
   cursor: pointer;
 }
 .qcms-rowlead__sub {
