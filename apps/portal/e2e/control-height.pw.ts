@@ -8,6 +8,7 @@ import { expect, test } from "./support/gates.js";
 import {
   KS,
   answerNumber,
+  checkOption,
   chooseFromSelect,
   chooseRadio,
   continueStep,
@@ -83,6 +84,7 @@ test("every field and step button is as tall as the density's control height", a
   await continueStep(page);
   await chooseRadio(page, "Yes");
   await answerNumber(page, "10");
+  await checkOption(page, "Breakdown");
   await check("step 2");
   await continueStep(page);
   await chooseFromSelect(page, "q_body_type", "Wagon");

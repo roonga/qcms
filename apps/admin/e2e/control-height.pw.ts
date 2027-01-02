@@ -101,7 +101,7 @@ async function fieldFaults(page: Page): Promise<readonly string[]> {
     const FIELD = `input, select, textarea, button[aria-haspopup="listbox"], ${BOX}`;
     const EXEMPT =
       ".qcms-assistant__composer, .qcms-opt-grid, .qcms-adrawer__number, table, [data-qcms-theme-scope]";
-    const SHARED = ".qcms-fieldrow__fields, .qcms-constraints";
+    const SHARED = ".qcms-fieldrow__fields, .qcms-constraints, .qcms-constraints__wide";
     const COLUMN = `${SHARED}, .qcms-form-column, .qcms-editor-column, [role="dialog"], form`;
     const root = getComputedStyle(document.documentElement);
     const height = Number.parseFloat(root.getPropertyValue("--admin-control-h"));
@@ -261,7 +261,7 @@ test("caps a stacked form at 576 and stacks a filter row below 640", async ({ pa
         (cells) =>
           new Set(
             cells
-              .filter((cell) => cell.getBoundingClientRect().width > 0)
+              .filter((cell) => cell.getBoundingClientRect().width > 1)
               .map((cell) => Math.round(cell.getBoundingClientRect().left)),
           ).size,
       );
