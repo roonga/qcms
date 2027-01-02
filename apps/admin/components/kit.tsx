@@ -3,7 +3,12 @@
 import type { ComponentProps, ReactNode } from "react";
 import { useContext } from "react";
 
-import { ButtonContext, Button as StackButton, Menu as StackMenu } from "@roonga/qcms-ui/kit";
+import {
+  ButtonContext,
+  Button as StackButton,
+  ComboBoxButton as BareButton,
+  Menu as StackMenu,
+} from "@roonga/qcms-ui/kit";
 
 import { useIsHydrated } from "@/lib/hydrated";
 
@@ -28,6 +33,15 @@ export function Button(props: ComponentProps<typeof StackButton>) {
   return (
     <UntilHydrated>
       <StackButton {...props} />
+    </UntilHydrated>
+  );
+}
+
+/** The name at the head of a table row, which opens that row's sheet and reads as a link does. */
+export function RowOpener(props: { readonly onPress: () => void; readonly children: ReactNode }) {
+  return (
+    <UntilHydrated>
+      <BareButton {...props} className="qcms-text-link qcms-rowopen" />
     </UntilHydrated>
   );
 }

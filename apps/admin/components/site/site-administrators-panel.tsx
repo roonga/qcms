@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useState, useTransition } from "react";
 
+import { FieldRow } from "@/components/field-row";
 import { Alert, Button, TextField } from "@/components/kit";
 import { t } from "@/lib/i18n";
 import { accountHref, type Account } from "@/lib/site/accounts";
@@ -17,6 +18,8 @@ import {
 } from "@/lib/site/administrators";
 
 import { StepUpDialog, type StepUpCredentials } from "./step-up-dialog";
+
+const PROMOTE_HINT_ID = "qcms-promote-hint";
 
 export interface RoleRow {
   readonly account: Account;
@@ -152,19 +155,27 @@ export function SiteAdministratorsPanel({
           method="get"
           role="search"
           aria-label={t("site.administrators.promote.search")}
-          className="flex flex-wrap items-end gap-3"
+          aria-describedby={PROMOTE_HINT_ID}
+          className="qcms-filters"
         >
-          <TextField
-            name="q"
-            type="text"
-            label={t("site.administrators.promote.search")}
-            description={t("site.administrators.promote.searchHint")}
-            defaultValue={search}
-            maxLength={PROMOTE_SEARCH_MAX_LENGTH}
-          />
-          <Button type="submit" variant="secondary" size="md">
-            {t("site.administrators.promote.find")}
-          </Button>
+          <FieldRow
+            actions={
+              <Button type="submit" variant="secondary" size="md">
+                {t("site.administrators.promote.find")}
+              </Button>
+            }
+          >
+            <TextField
+              name="q"
+              type="text"
+              label={t("site.administrators.promote.search")}
+              defaultValue={search}
+              maxLength={PROMOTE_SEARCH_MAX_LENGTH}
+            />
+          </FieldRow>
+          <p id={PROMOTE_HINT_ID} className="qcms-filters__hint">
+            {t("site.administrators.promote.searchHint")}
+          </p>
         </form>
         {candidates !== undefined && candidates.length === 0 && (
           <p className="text-sm text-(--color-text-muted)" data-testid="qcms-promote-none">

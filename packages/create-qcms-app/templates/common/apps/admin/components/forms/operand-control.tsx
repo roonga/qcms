@@ -1,5 +1,6 @@
 "use client";
 
+import { FieldRow } from "@/components/field-row";
 import { Button, Checkbox, DatePicker, NumberField, Select, TextField } from "@/components/kit";
 import { DATE_OPERAND_PLACEHOLDER, type OperandKind } from "@/lib/forms/condition";
 import type { NamedChoice } from "@/lib/forms/readable-choices";
@@ -202,28 +203,33 @@ function ScalarListOperand({ kind, label, options, value, onChange, isDisabled }
       <legend className="qcms-fieldset__legend">{label}</legend>
       <ul className="flex flex-col gap-2">
         {rows.map((row, index) => (
-          <li key={`row-${String(index)}`} className="flex items-end gap-2">
-            <OperandControl
-              kind={rowKind}
-              label={t("forms.operand.item", { position: index + 1 })}
-              options={options}
-              value={row}
-              isDisabled={isDisabled === true}
-              onChange={(next) => {
-                const edited = rows.map((current, at) => (at === index ? next : current));
-                onChange(edited as readonly DraftAnswerValue[]);
-              }}
-            />
-            <Button
-              variant="ghost"
-              size="sm"
-              isDisabled={isDisabled === true || rows.length <= 1}
-              onPress={() => {
-                onChange(rows.filter((_row, at) => at !== index));
-              }}
+          <li key={`row-${String(index)}`}>
+            <FieldRow
+              actions={
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  isDisabled={isDisabled === true || rows.length <= 1}
+                  onPress={() => {
+                    onChange(rows.filter((_row, at) => at !== index));
+                  }}
+                >
+                  {t("forms.operand.remove", { position: index + 1 })}
+                </Button>
+              }
             >
-              {t("forms.operand.remove", { position: index + 1 })}
-            </Button>
+              <OperandControl
+                kind={rowKind}
+                label={t("forms.operand.item", { position: index + 1 })}
+                options={options}
+                value={row}
+                isDisabled={isDisabled === true}
+                onChange={(next) => {
+                  const edited = rows.map((current, at) => (at === index ? next : current));
+                  onChange(edited as readonly DraftAnswerValue[]);
+                }}
+              />
+            </FieldRow>
           </li>
         ))}
       </ul>

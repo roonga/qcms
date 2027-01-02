@@ -2,6 +2,7 @@
 
 import { useState, useTransition } from "react";
 
+import { FieldRow } from "@/components/field-row";
 import { HelpTip } from "@/components/help-tip";
 import { Button, NumberField, Select } from "@/components/kit";
 import {
@@ -123,7 +124,7 @@ export function RuleTestBenchPanel({
           <p className="text-sm text-(--color-text-muted)">{t("forms.bench.noRules")}</p>
         ) : (
           <>
-            <div className="qcms-bench__rule">
+            <div className="qcms-editor-column">
               <Select
                 label={t("forms.bench.rule")}
                 value={rule.ruleId}
@@ -178,7 +179,7 @@ function BenchBody({
           <legend className="qcms-fieldset__legend">
             {t("forms.bench.instances")} <HelpTip>{t("forms.bench.instancesNote")}</HelpTip>
           </legend>
-          <div className="flex flex-wrap items-end gap-3">
+          <FieldRow>
             {groups.map((group) => (
               <NumberField
                 key={group.groupId}
@@ -194,7 +195,7 @@ function BenchBody({
                 }}
               />
             ))}
-          </div>
+          </FieldRow>
         </fieldset>
       )}
 
@@ -203,7 +204,7 @@ function BenchBody({
         {prompts.length === 0 ? (
           <p className="text-sm text-(--color-text-muted)">{t("forms.bench.noReferences")}</p>
         ) : (
-          <div className="flex flex-col gap-3">
+          <div className="qcms-editor-column flex flex-col gap-3">
             {prompts.map((prompt) => (
               <div key={prompt.key} data-testid="qcms-bench-reference">
                 <AnswerControl

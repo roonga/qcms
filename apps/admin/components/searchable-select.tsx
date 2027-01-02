@@ -48,7 +48,7 @@ export function SearchableSelect({
         if (key !== null) onChange(String(key));
       }}
     >
-      <ComboBoxLabel className="qcms-combobox__label">{label}</ComboBoxLabel>
+      <ComboBoxLabel className="text-sm font-medium">{label}</ComboBoxLabel>
       <div className="qcms-combobox__control">
         <ComboBoxInput className="qcms-combobox__input" />
         <ComboBoxButton

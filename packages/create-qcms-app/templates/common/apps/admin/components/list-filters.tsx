@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 
+import { FieldRow } from "@/components/field-row";
 import { Button } from "@/components/kit";
 import { PinnedDisclosure } from "@/components/pinned-disclosure";
 import { t } from "@/lib/i18n";
@@ -44,19 +45,23 @@ export function ListFilters({
             {"›"}
           </span>
         </summary>
-        <div className="qcms-filters__row qcms-list-filters__row">
+        <FieldRow
+          className="qcms-list-filters__row"
+          actions={
+            <>
+              <Button type="submit" variant="secondary" size="md">
+                {t("filters.apply")}
+              </Button>
+              {activeCount > 0 && (
+                <Link href={clearHref} className="qcms-text-link">
+                  {t("filters.clear")}
+                </Link>
+              )}
+            </>
+          }
+        >
           {children}
-          <div className="qcms-filters__cell qcms-list-filters__apply">
-            <Button type="submit" variant="secondary" size="md">
-              {t("filters.apply")}
-            </Button>
-            {activeCount > 0 && (
-              <Link href={clearHref} className="qcms-text-link">
-                {t("filters.clear")}
-              </Link>
-            )}
-          </div>
-        </div>
+        </FieldRow>
       </PinnedDisclosure>
     </form>
   );

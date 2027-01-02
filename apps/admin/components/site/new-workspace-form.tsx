@@ -119,7 +119,7 @@ export function NewWorkspaceForm({
   return (
     <div className="flex min-w-0 flex-col gap-6">
       {state.status === "error" && <Alert variant="error">{state.message}</Alert>}
-      <form key={formKey} action={formAction} className="flex max-w-xl flex-col gap-4">
+      <form key={formKey} action={formAction} className="qcms-form-column">
         <TextField
           name="name"
           label={t("site.workspaces.name")}

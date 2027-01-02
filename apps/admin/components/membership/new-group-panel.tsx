@@ -33,7 +33,7 @@ export function NewGroupPanel({
   return (
     <section
       aria-labelledby="qcms-new-group-heading"
-      className="flex min-w-0 max-w-xl flex-col gap-4"
+      className="qcms-form-column"
       data-testid="qcms-access-group-create"
     >
       <HeadingMarker control="membership.groupCreate" block>
@@ -59,7 +59,7 @@ export function NewGroupPanel({
         >
           {({ fields, actions, onSubmit }) => (
             <form
-              className="flex w-full min-w-0 flex-col gap-4"
+              className="flex min-w-0 flex-col gap-4"
               data-testid="qcms-group-form"
               noValidate
               onSubmit={onSubmit}

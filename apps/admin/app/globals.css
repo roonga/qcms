@@ -55,6 +55,7 @@
   --container-measure-narrow: 45rem;
   --container-measure-wide: 100rem;
 
+  --container-form-column: 36rem;
   --container-editor-column: 45rem;
   --container-respondent-frame: 40rem;
 }
@@ -123,42 +124,125 @@ h3 {
   letter-spacing: -0.01em;
 }
 
-button,
-input:not([type="checkbox"], [type="radio"]),
-select,
-textarea {
+/* One height, text and width for every field; see "Height, text and width" in
+   docs/COMPONENT_GUIDELINES.md. A respondent preview keeps the portal's, so a theme scope is left
+   alone. `:where()` adds no specificity, so a class can still make a deliberate exception. */
+:where(button, input:not([type="checkbox"], [type="radio"]), select, textarea):where(
+  :not([data-qcms-theme-scope] *)
+) {
   min-block-size: var(--admin-control-h);
 }
-button {
+:where(button:not([aria-haspopup="listbox"], [data-qcms-theme-scope] *)) {
   font-weight: 600;
 }
-
-/* The kit's fields are padded for the respondent's taller control, which left a text box standing
-   proud of the selects beside it. Here the padding is whatever the token leaves around the text; a
-   respondent preview keeps its own height, so a theme scope is left alone. */
-input:not([type="checkbox"], [type="radio"], [type="hidden"], [data-qcms-theme-scope] *) {
-  padding-block: calc((var(--admin-control-h) - var(--text-base--line-height) - 2px) / 2);
+:where(
+  input:not([type="checkbox"], [type="radio"]),
+  select,
+  textarea,
+  button[aria-haspopup="listbox"],
+  [role="group"][data-rac] [data-type]
+):where(:not([data-qcms-theme-scope] *)) {
+  font-size: var(--text-base);
+  line-height: var(--text-base--line-height);
+  font-weight: 400;
 }
-/* The `:has()` test tells a control box, whose own input it holds, from a checkbox group, which also
-   carries `role="group"` but is a stack of option rows. */
-[role="group"][data-rac]:has(> input):not([data-qcms-theme-scope] *) {
+/* The minimum is the whole height and the text centres in it, so a single line takes no padding. The
+   kit's own 160px floor would push a dropdown out of a narrower cell. */
+:where(input:not([type="checkbox"], [type="radio"]), select, button[aria-haspopup="listbox"]):where(
+  :not([data-qcms-theme-scope] *)
+) {
+  padding-block: 0;
+  min-inline-size: 0;
+}
+/* A long value is cut to one line; the open list wraps it in full, and it is read out whole. */
+.react-aria-SelectValue:not([data-qcms-theme-scope] *) {
+  flex: 1 1 auto;
+  min-inline-size: 0;
+  overflow: hidden;
+  text-align: start;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* A box of several parts is one control. The `:has()` test tells it from a checkbox group, which
+   also carries `role="group"` but is a stack of option rows. */
+:is([role="group"][data-rac]:has(> input), .qcms-combobox__control):not([data-qcms-theme-scope] *) {
   block-size: var(--admin-control-h);
+  background-color: var(--color-background);
 }
-[role="group"][data-rac]:has(> input):not([data-qcms-theme-scope] *) > :is(button, input) {
+:is([role="group"][data-rac]:has(> input), .qcms-combobox__control):not([data-qcms-theme-scope] *)
+  > :is(button, input) {
   block-size: auto;
   min-block-size: 0;
-  padding-block: 0;
   align-self: stretch;
 }
-[role="group"][data-rac]:has(> input):not([data-qcms-theme-scope] *) > button {
+:is([role="group"][data-rac]:has(> input), .qcms-combobox__control):not([data-qcms-theme-scope] *)
+  > button {
   inline-size: var(--admin-control-h);
+  min-inline-size: 0;
 }
-/* The kit's fields disagree about the gap under a name, and ADR-22 keeps them byte-for-byte as
-   upstream ships them, so one field gap is set here: a select trigger and a date box take a text
-   field's, and labels in a row sit on one line. A checkbox's gap is above a description, not a name. */
-[data-rac]:has(> button[aria-haspopup]):not([data-qcms-theme-scope] *),
-[data-rac]:has(> [role="group"][data-rac]):not([data-qcms-theme-scope] *) {
+/* A field fills its column, and the column is what is capped. The kit's fields also disagree about
+   the gap under a name, and ADR-22 keeps their source as upstream ships it. */
+[data-rac]:not([role="group"], [data-qcms-theme-scope] *):has(
+    > :is(
+      input,
+      textarea,
+      button[aria-haspopup="listbox"],
+      [role="group"][data-rac],
+      .qcms-combobox__control
+    )
+  ) {
+  inline-size: 100%;
+  min-inline-size: 0;
   gap: var(--admin-stack);
+}
+/* The column of a stacked form. */
+.qcms-form-column {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  inline-size: 100%;
+  min-inline-size: 0;
+  max-inline-size: var(--container-form-column);
+}
+/* Fields side by side: equal cells from the compact width up, one full-width column below it. The
+   acts beside them keep their own width. */
+.qcms-fieldrow {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+.qcms-fieldrow__fields {
+  display: grid;
+  align-items: end;
+  gap: var(--space-3) var(--admin-stack);
+  min-inline-size: 0;
+}
+.qcms-fieldrow__actions {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--admin-stack);
+  min-block-size: var(--admin-control-h);
+}
+@variant compact {
+  .qcms-fieldrow {
+    flex-flow: row wrap;
+    align-items: flex-end;
+  }
+  /* The basis is the least the fields accept before the acts drop to a line of their own. */
+  .qcms-fieldrow__fields {
+    flex: 1 1 20rem;
+    grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr));
+  }
+  /* One or two fields would otherwise stretch across the whole screen; an editor's column is capped
+     already. A dropdown leaves an inert `<template>` beside itself, which is not a field. */
+  .qcms-fieldrow__fields:not(:has(> :nth-child(3 of :not(template))), .qcms-editor-column *) {
+    max-inline-size: 40rem;
+  }
+  .qcms-fieldrow__fields:not(:has(> :nth-child(2 of :not(template))), .qcms-editor-column *) {
+    max-inline-size: 20rem;
+  }
 }
 
 /* The block minimum above applies to every button, which is what stretched small round controls into
@@ -1943,6 +2027,16 @@ input:not([type="checkbox"], [type="radio"], [type="hidden"], [data-qcms-theme-s
 .qcms-rowlead__name {
   font-weight: 500;
 }
+/* A row's name that opens its sheet reads as the links beside it do, so a long one wraps as text. */
+.qcms-rowopen {
+  min-block-size: 24px;
+  padding: 0;
+  border: 0;
+  background: none;
+  text-align: start;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
 .qcms-rowlead__sub {
   display: flex;
   align-items: center;
@@ -2052,9 +2146,6 @@ input:not([type="checkbox"], [type="radio"], [type="hidden"], [data-qcms-theme-s
 .qcms-list-filters__row {
   padding-block-end: 0.75rem;
 }
-.qcms-list-filters__apply {
-  gap: var(--space-3);
-}
 /* The server renders the row open; hide it below the boundary until the client has decided. */
 @media (width < 40rem) {
   .qcms-list-filters__disclosure:not([data-ready]) .qcms-list-filters__row {
@@ -2067,26 +2158,14 @@ input:not([type="checkbox"], [type="radio"], [type="hidden"], [data-qcms-theme-s
   flex-direction: column;
   gap: var(--admin-stack);
 }
-.qcms-filters__row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  gap: var(--admin-stack);
-}
-.qcms-filters__row > *:not(button):not(a) {
-  min-inline-size: 10rem;
-}
 /* A cell carrying no label line of its own still stands a control tall, so it ends on the row's own
-   bottom rather than floating inside it, on each wrapped line as well as the first. */
+   bottom rather than floating inside it. */
 .qcms-filters__cell {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space-3);
   min-block-size: var(--admin-control-h);
-}
-.qcms-filters__row > .qcms-filters__cell {
-  min-inline-size: 0;
 }
 /* One hint for a row, where the same sentence under each of several fields would repeat itself and
    stand their labels off the row's own line. */
@@ -2728,13 +2807,6 @@ div:has(> [role="dialog"] [data-qcms-dialog="card"]) {
   font-weight: 400;
   color: var(--color-text-muted);
 }
-.qcms-targets__filter {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: end;
-  gap: 0.75rem;
-}
-
 .qcms-pincell--grip {
   position: relative;
   inline-size: 1%;
@@ -3267,14 +3339,6 @@ div:has(> [role="dialog"] [data-qcms-dialog="card"]) {
   font-variant-numeric: tabular-nums;
   overflow-wrap: anywhere;
 }
-/* A rule is named by its whole sentence, which wraps in the picker rather than widening the page. */
-.qcms-bench__rule .react-aria-SelectValue {
-  min-inline-size: 0;
-}
-.qcms-bench__rule .react-aria-SelectValue > span {
-  white-space: normal;
-  overflow-wrap: break-word;
-}
 /* In a table, `anywhere` would let the column shrink to one character; the table scrolls instead. */
 .qcms-table .qcms-entityid__value,
 .qcms-table .qcms-rowlead__address {
@@ -3463,16 +3527,6 @@ div:has(> [role="dialog"] [data-qcms-dialog="card"]) {
   display: flex;
   flex-direction: column;
   gap: var(--admin-stack);
-}
-
-.qcms-preview-switcher {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  gap: var(--admin-stack);
-}
-.qcms-preview-switcher > * {
-  min-inline-size: 9rem;
 }
 
 /* Portal text-spacing rules live in its app stylesheet, not its tokens; repeat their floors inside the
@@ -3770,7 +3824,6 @@ div:has(> [role="dialog"] [data-qcms-dialog="card"]) {
 }
 
 .qcms-rail {
-  --admin-control-h: 2.5rem;
   --admin-rail-row-gap: 0.25rem;
 }
 .qcms-rail__body {
@@ -4619,20 +4672,10 @@ div:has(> [role="dialog"] [data-qcms-dialog="card"]) {
 .qcms-combobox {
   display: flex;
   flex-direction: column;
-  gap: 0.25rem;
-  max-inline-size: 24rem;
-}
-.qcms-combobox__label {
-  font-size: 14px;
-  line-height: 20px;
-  font-weight: 600;
-  color: var(--color-text);
 }
 .qcms-combobox__control {
   display: flex;
   align-items: center;
-  min-inline-size: 10rem;
-  min-block-size: var(--admin-control-h);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-control);
   background-color: var(--color-background);
@@ -4648,12 +4691,9 @@ div:has(> [role="dialog"] [data-qcms-dialog="card"]) {
   flex: 1 1 auto;
   min-inline-size: 0;
   padding-inline: 0.75rem;
-  padding-block: 0.5rem;
   border: 0;
   background-color: transparent;
   color: var(--color-text);
-  font-family: inherit;
-  font-size: 0.875rem;
 }
 .qcms-combobox__input:focus-visible {
   outline: none;
@@ -4663,9 +4703,6 @@ div:has(> [role="dialog"] [data-qcms-dialog="card"]) {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  inline-size: 1.75rem;
-  min-block-size: 1.75rem;
-  margin-inline-end: 0.25rem;
   border: 0;
   border-radius: var(--radius-control);
   background-color: transparent;
@@ -5847,7 +5884,10 @@ div:has(> [role="dialog"] [data-qcms-dialog="card"]) {
 .qcms-pmark__group[data-block="true"] {
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
+  align-items: stretch;
+}
+.qcms-pmark__group[data-block="true"] > .qcms-pmark {
+  align-self: flex-start;
 }
 .qcms-pmark__slot {
   display: contents;
@@ -6076,14 +6116,10 @@ div:has(> [role="dialog"] [data-qcms-dialog="card"]) {
    narrow, ends the control short of the ones beside it. The label reserves its room instead. */
 .qcms-field-help {
   position: relative;
-  display: flex;
-  align-items: flex-start;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
 }
-.qcms-field-help > :first-child {
-  flex: 1 1 auto;
-  min-inline-size: 0;
-}
-.qcms-field-help > :first-child > label {
+.qcms-field-help > :not(.qcms-help) > label {
   padding-inline-end: 1.75rem;
 }
 .qcms-field-help > .qcms-help {
@@ -6360,12 +6396,6 @@ div:has(> [role="dialog"] [data-qcms-dialog="card"]) {
 .qcms-arail .qcms-adrawer__size {
   min-block-size: 36px;
 }
-.qcms-arail .qcms-adrawer__select,
-.qcms-arail .qcms-adrawer__derive,
-.qcms-arail .qcms-adrawer__reset,
-.qcms-arail .qcms-adrawer__done {
-  min-block-size: 40px;
-}
 .qcms-arail .qcms-adrawer__select {
   padding-inline-start: var(--space-3);
 }
@@ -6459,7 +6489,6 @@ div:has(> [role="dialog"] [data-qcms-dialog="card"]) {
   font-weight: 600;
 }
 .qcms-adrawer__select {
-  min-block-size: var(--admin-control-h);
   padding: var(--space-1) var(--space-2);
   padding-inline-end: calc(var(--space-3) + 1rem);
   appearance: none;
@@ -6471,7 +6500,6 @@ div:has(> [role="dialog"] [data-qcms-dialog="card"]) {
   border-radius: var(--radius-control);
   background-color: var(--color-surface);
   color: var(--color-text);
-  font: inherit;
 }
 .qcms-adrawer__theme {
   display: flex;
@@ -6626,10 +6654,6 @@ div:has(> [role="dialog"] [data-qcms-dialog="card"]) {
 }
 .qcms-aderive--dialog .qcms-adrawer__sublabel {
   font-size: 14px;
-}
-.qcms-aderive--dialog
-  :is(.qcms-adrawer__url, .qcms-adrawer__derive, .qcms-adrawer__done, .qcms-adrawer__reset) {
-  min-block-size: 40px;
 }
 .qcms-aderive--dialog .qcms-adrawer__url {
   padding-inline: var(--space-3);
@@ -6837,7 +6861,6 @@ div:has(> [role="dialog"] [data-qcms-dialog="card"]) {
 .qcms-adrawer__reset,
 .qcms-adrawer__done,
 .qcms-themes__action {
-  min-block-size: var(--admin-control-h);
   padding-inline: var(--space-3);
   border: 1px solid var(--color-border-strong);
   border-radius: var(--radius-control);
@@ -6872,13 +6895,11 @@ div:has(> [role="dialog"] [data-qcms-dialog="card"]) {
 }
 .qcms-adrawer__url,
 .qcms-adrawer__name {
-  min-block-size: var(--admin-control-h);
   padding: var(--space-1) var(--space-2);
   border: 1px solid var(--color-border-strong);
   border-radius: var(--radius-control);
   background-color: var(--color-surface);
   color: var(--color-text);
-  font: inherit;
 }
 .qcms-adrawer__url:disabled,
 .qcms-adrawer__name:disabled {
@@ -6887,7 +6908,6 @@ div:has(> [role="dialog"] [data-qcms-dialog="card"]) {
 }
 .qcms-adrawer__derive {
   align-self: flex-start;
-  min-block-size: var(--admin-control-h);
   padding-inline: var(--space-3);
   border: 1px solid var(--color-border-strong);
   border-radius: var(--radius-control);
@@ -7014,9 +7034,6 @@ div:has(> [role="dialog"] [data-qcms-dialog="card"]) {
   overflow: hidden;
   appearance: none;
 }
-input.qcms-aderive__picker[type="color"] {
-  padding: 0;
-}
 .qcms-aderive__picker::-webkit-color-swatch-wrapper {
   padding: 0;
 }
@@ -7041,7 +7058,6 @@ input.qcms-aderive__picker[type="color"] {
   background: var(--color-surface);
   color: var(--color-text);
   font-family: var(--font-mono);
-  font-size: 13px;
 }
 .qcms-aderive__hex[aria-invalid="true"] {
   border-color: var(--color-danger);
@@ -7091,7 +7107,6 @@ input.qcms-aderive__picker[type="color"] {
 }
 .qcms-themes__identity,
 .qcms-themes__actions,
-.qcms-themes__rename,
 .qcms-themes__confirm {
   display: flex;
   flex-wrap: wrap;

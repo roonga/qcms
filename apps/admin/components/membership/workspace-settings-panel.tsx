@@ -101,7 +101,7 @@ export function WorkspaceSettingsPanel({
         </div>
       </div>
 
-      <div className="flex min-w-0 flex-col gap-3">
+      <div className="qcms-form-column">
         {renameState.status === "error" && <Alert variant="error">{renameState.message}</Alert>}
         {renameState.status === "done" && <Alert variant="success">{renameState.message}</Alert>}
 

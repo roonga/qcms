@@ -66,7 +66,7 @@ export function FormSettingsPanel({
           </div>
         </HeadingMarker>
 
-        <div className="flex flex-col gap-2">
+        <div className="qcms-form-column">
           <Checkbox
             label={t("forms.settings.minSubmitDefault")}
             isSelected={usesDefault}
